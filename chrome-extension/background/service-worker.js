@@ -1,5 +1,9 @@
 // Background service worker for coordinating extraction
 
+// Store extraction history
+let extractionHistory = [];
+const MAX_HISTORY = 50;
+
 // Listen for extension icon clicks
 chrome.action.onClicked.addListener(async (tab) => {
   console.log("Extension icon clicked for tab:", tab.id);
@@ -16,6 +20,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "ANALYZE_WITH_AI") {
     handleAnalyzeWithAI(message, sender, sendResponse);
+    return true;
+  }
+
+  if (message.type === "START_BACKGROUND_EXTRACTION") {
+    handleBackgroundExtraction(message, sender, sendResponse);
+    return true;
+  }
+
+  if (message.type === "GET_EXTRACTION_HISTORY") {
+    sendResponse({ success: true, history: extractionHistory });
+    return true;
+  }
+
+  if (message.type === "CLEAR_EXTRACTION_HISTORY") {
+    extractionHistory = [];
+    updateBadge();
+    sendResponse({ success: true });
     return true;
   }
 });
@@ -157,6 +178,12 @@ Return ONLY valid JSON, no additional text or explanation.`;
 
 function buildExtractionPrompt(pageData, extractionType) {
   if (extractionType === "event") {
+    // Check if structured data exists and prioritize it
+    let structuredDataSection = "";
+    if (pageData.structuredData && pageData.structuredData.length > 0) {
+      structuredDataSection = `\nStructured Data (JSON-LD/Schema.org - USE THIS FIRST):\n${JSON.stringify(pageData.structuredData, null, 2)}\n`;
+    }
+
     return `Extract event information from this page and return a JSON object with these fields:
 {
   "title": "event title",
@@ -173,17 +200,77 @@ function buildExtractionPrompt(pageData, extractionType) {
   "sourceUrl": "${pageData.url}"
 }
 
-Page content:
-Title: ${pageData.title}
+IMPORTANT: If structured data (JSON-LD/Schema.org) is provided below, extract event details from it first, then supplement with other page content.
+${structuredDataSection}
+Page Title: ${pageData.title}
 URL: ${pageData.url}
-Text content: ${pageData.textContent.substring(0, 8000)}
-${pageData.metadata ? "Metadata: " + JSON.stringify(pageData.metadata) : ""}`;
+${pageData.metadata ? "Metadata: " + JSON.stringify(pageData.metadata) + "\n" : ""}
+Text content (first 6000 chars): ${pageData.textContent.substring(0, 6000)}`;
   }
 
   return `Extract information from this page:\n${JSON.stringify(pageData, null, 2)}`;
 }
 
+// Handle background extraction
+async function handleBackgroundExtraction(message, sender, sendResponse) {
+  const { tabId } = message;
+
+  try {
+    // Set badge to show extraction in progress
+    chrome.action.setBadgeText({ text: "..." });
+    chrome.action.setBadgeBackgroundColor({ color: "#667eea" });
+
+    sendResponse({ success: true, message: "Extraction started" });
+
+    // Perform extraction in background
+    const pageDataResponse = await chrome.tabs.sendMessage(tabId, {
+      type: "EXTRACT_PAGE_CONTENT",
+    });
+
+    if (!pageDataResponse.success) {
+      throw new Error(pageDataResponse.error);
+    }
+
+    const result = await analyzeWithBuiltInAI(pageDataResponse.data, "event");
+
+    // Add to history
+    const historyItem = {
+      id: Date.now(),
+      timestamp: new Date().toISOString(),
+      data: result,
+      tabId: tabId,
+    };
+
+    extractionHistory.unshift(historyItem);
+    if (extractionHistory.length > MAX_HISTORY) {
+      extractionHistory = extractionHistory.slice(0, MAX_HISTORY);
+    }
+
+    // Update badge to show count
+    updateBadge();
+
+    console.log("Background extraction completed:", result);
+  } catch (error) {
+    console.error("Background extraction failed:", error);
+    chrome.action.setBadgeText({ text: "!" });
+    chrome.action.setBadgeBackgroundColor({ color: "#d32f2f" });
+  }
+}
+
+function updateBadge() {
+  const count = extractionHistory.length;
+  if (count === 0) {
+    chrome.action.setBadgeText({ text: "" });
+  } else if (count > 9) {
+    chrome.action.setBadgeText({ text: "9+" });
+  } else {
+    chrome.action.setBadgeText({ text: count.toString() });
+  }
+  chrome.action.setBadgeBackgroundColor({ color: "#4CAF50" });
+}
+
 // Initialize on install
 chrome.runtime.onInstalled.addListener(() => {
   console.log("Social Curation Extension installed");
+  updateBadge();
 });
