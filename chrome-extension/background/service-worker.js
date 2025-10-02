@@ -318,10 +318,28 @@ async function handleBackgroundExtraction(message, sender, sendResponse) {
 
     sendResponse({ success: true, message: "Extraction started" });
 
-    // Perform extraction in background
-    const pageDataResponse = await chrome.tabs.sendMessage(tabId, {
-      type: "EXTRACT_PAGE_CONTENT",
-    });
+    // First check if we can reach the content script
+    let pageDataResponse;
+    try {
+      pageDataResponse = await chrome.tabs.sendMessage(tabId, {
+        type: "EXTRACT_PAGE_CONTENT",
+      });
+    } catch (error) {
+      // Content script not loaded - try to inject it
+      console.log("Content script not responding, injecting...");
+      await chrome.scripting.executeScript({
+        target: { tabId: tabId },
+        files: ["content/content-script.js"],
+      });
+
+      // Wait a bit for script to initialize
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      // Try again
+      pageDataResponse = await chrome.tabs.sendMessage(tabId, {
+        type: "EXTRACT_PAGE_CONTENT",
+      });
+    }
 
     if (!pageDataResponse.success) {
       throw new Error(pageDataResponse.error);
