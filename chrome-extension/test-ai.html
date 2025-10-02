@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Chrome Built-in AI</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 10px 5px;
+    }
+    button:hover {
+      background: #5568d3;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+    }
+    .success {
+      background: #d4edda;
+      color: #155724;
+    }
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    .info {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+  </style>
+</head>
+<body>
+  <h1>Chrome Built-in AI Test Page</h1>
+
+  <div class="info status">
+    <strong>Setup Instructions:</strong><br>
+    1. Use Chrome 127+ or Chrome Canary<br>
+    2. Enable flags at <code>chrome://flags</code>:<br>
+    &nbsp;&nbsp;- <code>chrome://flags/#optimization-guide-on-device-model</code> → Enabled BypassPerfRequirement<br>
+    &nbsp;&nbsp;- <code>chrome://flags/#prompt-api-for-gemini-nano</code> → Enabled<br>
+    3. Restart Chrome<br>
+    4. Check <code>chrome://components</code> for "Optimization Guide On Device Model" download
+  </div>
+
+  <button onclick="testAI()">Test AI Availability</button>
+  <button onclick="testPrompt()">Test Simple Prompt</button>
+  <button onclick="checkComponents()">Check Components Status</button>
+
+  <div id="output"></div>
+
+  <script>
+    const output = document.getElementById('output');
+
+    function log(message, type = 'info') {
+      const div = document.createElement('div');
+      div.className = `status ${type}`;
+      div.innerHTML = message;
+      output.appendChild(div);
+    }
+
+    async function testAI() {
+      output.innerHTML = '';
+
+      log('Checking window.ai...', 'info');
+      console.log('window.ai:', window.ai);
+
+      if (!window.ai) {
+        log('❌ window.ai is not available', 'error');
+        log('This might mean:<br>1. Flags not enabled<br>2. Chrome version too old<br>3. AI model not downloaded', 'error');
+        return;
+      }
+
+      log('✅ window.ai exists', 'success');
+      log(`Available capabilities: ${Object.keys(window.ai).join(', ')}`, 'info');
+
+      if (window.ai.languageModel) {
+        log('✅ window.ai.languageModel is available', 'success');
+
+        try {
+          const capabilities = await window.ai.languageModel.capabilities();
+          log(`<strong>Language Model Capabilities:</strong><br><pre>${JSON.stringify(capabilities, null, 2)}</pre>`, 'success');
+        } catch (error) {
+          log(`⚠️ Could not get capabilities: ${error.message}`, 'error');
+        }
+      } else {
+        log('❌ window.ai.languageModel is not available', 'error');
+      }
+    }
+
+    async function testPrompt() {
+      output.innerHTML = '';
+
+      if (!window.ai || !window.ai.languageModel) {
+        log('❌ AI not available. Run "Test AI Availability" first.', 'error');
+        return;
+      }
+
+      try {
+        log('Creating AI session...', 'info');
+        const session = await window.ai.languageModel.create();
+        log('✅ Session created successfully', 'success');
+
+        log('Sending test prompt...', 'info');
+        const result = await session.prompt('What is 2+2? Respond with just the number.');
+        log(`<strong>AI Response:</strong><br>${result}`, 'success');
+
+      } catch (error) {
+        log(`❌ Error: ${error.message}<br><pre>${error.stack}</pre>`, 'error');
+      }
+    }
+
+    function checkComponents() {
+      log('Opening chrome://components in new tab...', 'info');
+      log('Look for "Optimization Guide On Device Model"<br>It should show version number and status "Up to date"', 'info');
+      window.open('chrome://components', '_blank');
+    }
+  </script>
+</body>
+</html>

@@ -76,17 +76,36 @@ async function handleAnalyzeWithAI(message, sender, sendResponse) {
 
 async function analyzeWithBuiltInAI(pageData, extractionType) {
   try {
-    // Check if Chrome's built-in AI is available (use self instead of window in service worker)
-    if (!self.ai || !self.ai.languageModel) {
-      throw new Error("Built-in AI not available");
+    // Detailed debugging for built-in AI
+    console.log("Checking for Chrome Built-in AI...");
+    console.log("self.ai exists:", !!self.ai);
+
+    if (self.ai) {
+      console.log("self.ai.languageModel exists:", !!self.ai.languageModel);
+      console.log("Available AI capabilities:", Object.keys(self.ai));
     }
 
+    if (!self.ai || !self.ai.languageModel) {
+      throw new Error(
+        "Built-in AI not available (check chrome://flags and chrome://components)",
+      );
+    }
+
+    console.log("Creating AI session...");
     const session = await self.ai.languageModel.create({
       systemPrompt: getSystemPrompt(extractionType),
     });
 
+    console.log("AI session created successfully");
     const prompt = buildExtractionPrompt(pageData, extractionType);
+    console.log(
+      "Prompt length:",
+      prompt.length,
+      "characters (~" + Math.ceil(prompt.length / 4) + " tokens)",
+    );
+
     const result = await session.prompt(prompt);
+    console.log("Built-in AI response received, length:", result.length);
 
     // Parse the JSON response
     return JSON.parse(result);
@@ -111,15 +130,17 @@ async function analyzeWithGeminiAPI(pageData, extractionType) {
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
 
+  const promptText =
+    getSystemPrompt(extractionType) +
+    "\n\n" +
+    buildExtractionPrompt(pageData, extractionType);
+
   const requestBody = {
     contents: [
       {
         parts: [
           {
-            text:
-              getSystemPrompt(extractionType) +
-              "\n\n" +
-              buildExtractionPrompt(pageData, extractionType),
+            text: promptText,
           },
         ],
       },
@@ -133,6 +154,11 @@ async function analyzeWithGeminiAPI(pageData, extractionType) {
   };
 
   console.log("Calling Gemini API...");
+  console.log(
+    "Prompt length:",
+    promptText.length,
+    "characters (~" + Math.ceil(promptText.length / 4) + " tokens)",
+  );
 
   const response = await fetch(url, {
     method: "POST",
@@ -180,9 +206,20 @@ function buildExtractionPrompt(pageData, extractionType) {
   if (extractionType === "event") {
     // Check if structured data exists and prioritize it
     let structuredDataSection = "";
+    let textContentLimit = 3000; // Reduced from 6000
+
     if (pageData.structuredData && pageData.structuredData.length > 0) {
+      // Prioritize structured data, reduce text content even more
       structuredDataSection = `\nStructured Data (JSON-LD/Schema.org - USE THIS FIRST):\n${JSON.stringify(pageData.structuredData, null, 2)}\n`;
+      textContentLimit = 1500; // Even less text when we have structured data
     }
+
+    // Clean and compress text content
+    const cleanText = pageData.textContent
+      .replace(/\s+/g, " ") // Collapse whitespace
+      .replace(/\n+/g, " ") // Remove newlines
+      .substring(0, textContentLimit)
+      .trim();
 
     return `Extract event information from this page and return a JSON object with these fields:
 {
@@ -200,12 +237,12 @@ function buildExtractionPrompt(pageData, extractionType) {
   "sourceUrl": "${pageData.url}"
 }
 
-IMPORTANT: If structured data (JSON-LD/Schema.org) is provided below, extract event details from it first, then supplement with other page content.
+IMPORTANT: If structured data is provided, use it first. Otherwise extract from page content.
 ${structuredDataSection}
 Page Title: ${pageData.title}
 URL: ${pageData.url}
 ${pageData.metadata ? "Metadata: " + JSON.stringify(pageData.metadata) + "\n" : ""}
-Text content (first 6000 chars): ${pageData.textContent.substring(0, 6000)}`;
+Text: ${cleanText}`;
   }
 
   return `Extract information from this page:\n${JSON.stringify(pageData, null, 2)}`;
