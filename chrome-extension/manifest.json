@@ -1,23 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Social Curation - Event Extractor",
-  "version": "1.0.0",
-  "description": "Extract event information from web pages using local AI and export to various platforms",
+  "version": "1.1.0",
+  "description": "Extract event information from web pages using AI and export to various platforms",
   "permissions": [
     "activeTab",
     "storage",
-    "scripting"
+    "scripting",
+    "sidePanel",
+    "contextMenus",
+    "commands"
   ],
-  "host_permissions": [
-    "<all_urls>"
-  ],
+  "host_permissions": ["<all_urls>"],
   "action": {
-    "default_popup": "popup/popup.html",
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
-    }
+    "default_title": "Open Event Extractor"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
   },
   "background": {
     "service_worker": "background/service-worker.js"
@@ -29,6 +28,22 @@
       "run_at": "document_idle"
     }
   ],
+  "commands": {
+    "extract-event": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+E",
+        "mac": "Command+Shift+E"
+      },
+      "description": "Extract event from current page"
+    },
+    "open-queue": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Q",
+        "mac": "Command+Shift+Q"
+      },
+      "description": "Open event queue"
+    }
+  },
   "options_page": "options/options.html",
   "icons": {
     "16": "icons/icon16.png",

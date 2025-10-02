@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Queue</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="header-content">
+        <h1>📅 Event Queue</h1>
+        <div class="header-actions">
+          <button id="extractCurrentBtn" class="icon-btn" title="Extract from current page (Ctrl+Shift+E)">
+            ➕
+          </button>
+          <button id="settingsBtn" class="icon-btn" title="Settings">
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="quick-actions">
+        <button id="selectAllBtn" class="action-btn">Select All</button>
+        <button id="exportSelectedBtn" class="action-btn primary">Export Selected</button>
+        <button id="deleteSelectedBtn" class="action-btn danger">Delete Selected</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="pending">
+        Pending <span id="pendingCount" class="tab-badge">0</span>
+      </button>
+      <button class="tab" data-tab="exported">
+        Exported <span id="exportedCount" class="tab-badge">0</span>
+      </button>
+      <button class="tab" data-tab="failed">
+        Failed <span id="failedCount" class="tab-badge">0</span>
+      </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+      <!-- Pending Tab -->
+      <div id="pendingTab" class="tab-pane active">
+        <div id="pendingList" class="event-list"></div>
+        <div id="pendingEmpty" class="empty-state">
+          <div class="empty-icon">📭</div>
+          <h3>No pending events</h3>
+          <p>Extract events from web pages to get started</p>
+          <button id="extractFirstBtn" class="btn btn-primary">Extract from Current Page</button>
+        </div>
+      </div>
+
+      <!-- Exported Tab -->
+      <div id="exportedTab" class="tab-pane">
+        <div id="exportedList" class="event-list"></div>
+        <div id="exportedEmpty" class="empty-state">
+          <div class="empty-icon">📤</div>
+          <h3>No exported events</h3>
+          <p>Exported events will appear here</p>
+        </div>
+      </div>
+
+      <!-- Failed Tab -->
+      <div id="failedTab" class="tab-pane">
+        <div id="failedList" class="event-list"></div>
+        <div id="failedEmpty" class="empty-state">
+          <div class="empty-icon">⚠️</div>
+          <h3>No failed extractions</h3>
+          <p>Failed events will appear here for review</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event Detail Modal -->
+    <div id="eventModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modalTitle">Event Details</h2>
+          <button id="modalCloseBtn" class="icon-btn">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <form id="eventForm">
+            <div class="form-group">
+              <label for="eventTitle">Title</label>
+              <input type="text" id="eventTitle" class="form-input" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventStartDate">Start Date & Time</label>
+                <input type="datetime-local" id="eventStartDate" class="form-input">
+              </div>
+
+              <div class="form-group">
+                <label for="eventEndDate">End Date & Time</label>
+                <input type="datetime-local" id="eventEndDate" class="form-input">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="eventLocation">Location</label>
+              <input type="text" id="eventLocation" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="eventIsOnline">
+                <span>This is an online event</span>
+              </label>
+            </div>
+
+            <div class="form-group" id="onlineUrlGroup">
+              <label for="eventOnlineUrl">Online Event URL</label>
+              <input type="url" id="eventOnlineUrl" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label for="eventCost">Cost</label>
+              <input type="text" id="eventCost" class="form-input" placeholder="Free, $10, etc.">
+            </div>
+
+            <div class="form-group">
+              <label for="eventOrganizer">Organizer</label>
+              <input type="text" id="eventOrganizer" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label for="eventCategory">Category</label>
+              <input type="text" id="eventCategory" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label for="eventDescription">Description</label>
+              <textarea id="eventDescription" class="form-input" rows="4"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="eventSourceUrl">Source URL</label>
+              <input type="url" id="eventSourceUrl" class="form-input" readonly>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button id="modalCancelBtn" class="btn btn-secondary">Cancel</button>
+          <button id="modalSaveBtn" class="btn btn-primary">Save Changes</button>
+          <button id="modalExportBtn" class="btn btn-success">Export Event</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

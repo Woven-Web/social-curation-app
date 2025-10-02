@@ -4,9 +4,10 @@
 let extractionHistory = [];
 const MAX_HISTORY = 50;
 
-// Listen for extension icon clicks
+// Listen for extension icon clicks - open side panel
 chrome.action.onClicked.addListener(async (tab) => {
   console.log("Extension icon clicked for tab:", tab.id);
+  await chrome.sidePanel.open({ windowId: tab.windowId });
 });
 
 // Listen for messages from content script and popup
@@ -38,6 +39,51 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     updateBadge();
     sendResponse({ success: true });
     return true;
+  }
+
+  if (message.type === "UPDATE_BADGE") {
+    updateBadgeCount(message.count);
+    sendResponse({ success: true });
+    return true;
+  }
+});
+
+// Keyboard shortcuts
+chrome.commands.onCommand.addListener(async (command) => {
+  console.log("Command received:", command);
+
+  if (command === "extract-event") {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    await handleBackgroundExtraction({ tabId: tab.id }, null, () => {});
+  }
+
+  if (command === "open-queue") {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    await chrome.sidePanel.open({ windowId: tab.windowId });
+  }
+});
+
+// Context menu
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: "extract-event",
+    title: "Extract Event from this Page",
+    contexts: ["page"],
+  });
+
+  console.log("Social Curation Extension installed");
+  updateBadge();
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === "extract-event") {
+    await handleBackgroundExtraction({ tabId: tab.id }, null, () => {});
   }
 });
 
@@ -300,15 +346,39 @@ async function handleBackgroundExtraction(message, sender, sendResponse) {
     updateBadge();
 
     console.log("Background extraction completed:", result);
+
+    // Notify side panel
+    chrome.runtime
+      .sendMessage({
+        type: "EXTRACTION_COMPLETE",
+        data: result,
+      })
+      .catch(() => {
+        // Side panel might not be open, that's ok
+      });
   } catch (error) {
     console.error("Background extraction failed:", error);
     chrome.action.setBadgeText({ text: "!" });
     chrome.action.setBadgeBackgroundColor({ color: "#d32f2f" });
+
+    // Notify side panel of failure
+    chrome.runtime
+      .sendMessage({
+        type: "EXTRACTION_COMPLETE",
+        data: { error: error.message },
+      })
+      .catch(() => {
+        // Side panel might not be open, that's ok
+      });
   }
 }
 
 function updateBadge() {
   const count = extractionHistory.length;
+  updateBadgeCount(count);
+}
+
+function updateBadgeCount(count) {
   if (count === 0) {
     chrome.action.setBadgeText({ text: "" });
   } else if (count > 9) {
@@ -318,9 +388,3 @@ function updateBadge() {
   }
   chrome.action.setBadgeBackgroundColor({ color: "#4CAF50" });
 }
-
-// Initialize on install
-chrome.runtime.onInstalled.addListener(() => {
-  console.log("Social Curation Extension installed");
-  updateBadge();
-});
