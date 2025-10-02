@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Curation</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Event Extractor</h1>
+      <button id="settingsBtn" class="icon-btn" title="Settings">⚙️</button>
+    </header>
+
+    <div id="loadingState" class="state-container hidden">
+      <div class="spinner"></div>
+      <p>Extracting event data...</p>
+    </div>
+
+    <div id="errorState" class="state-container hidden">
+      <div class="error-icon">⚠️</div>
+      <p id="errorMessage"></p>
+      <button id="retryBtn" class="btn btn-secondary">Retry</button>
+    </div>
+
+    <div id="initialState" class="state-container">
+      <div class="icon">📅</div>
+      <p>Click to extract event information from this page</p>
+      <button id="extractBtn" class="btn btn-primary">Extract Event</button>
+    </div>
+
+    <div id="resultsState" class="state-container hidden">
+      <div class="event-card">
+        <div id="eventImage" class="event-image hidden"></div>
+
+        <div class="event-details">
+          <h2 id="eventTitle"></h2>
+
+          <div class="detail-row">
+            <span class="label">📅 Date & Time:</span>
+            <span id="eventDateTime"></span>
+          </div>
+
+          <div class="detail-row" id="locationRow">
+            <span class="label">📍 Location:</span>
+            <span id="eventLocation"></span>
+          </div>
+
+          <div class="detail-row" id="onlineRow" class="hidden">
+            <span class="label">💻 Online:</span>
+            <span id="eventOnlineUrl"></span>
+          </div>
+
+          <div class="detail-row">
+            <span class="label">💰 Cost:</span>
+            <span id="eventCost"></span>
+          </div>
+
+          <div class="detail-row" id="organizerRow">
+            <span class="label">👥 Organizer:</span>
+            <span id="eventOrganizer"></span>
+          </div>
+
+          <div class="detail-row" id="categoryRow">
+            <span class="label">🏷️ Category:</span>
+            <span id="eventCategory"></span>
+          </div>
+
+          <div class="description">
+            <span class="label">📝 Description:</span>
+            <p id="eventDescription"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <h3>Export to:</h3>
+        <div class="export-buttons">
+          <button id="exportAirtable" class="btn btn-export" title="Export to Airtable">
+            Airtable
+          </button>
+          <button id="exportNotion" class="btn btn-export" title="Export to Notion">
+            Notion
+          </button>
+          <button id="exportSheets" class="btn btn-export" title="Export to Google Sheets">
+            Google Sheets
+          </button>
+          <button id="copyJson" class="btn btn-export" title="Copy as JSON">
+            Copy JSON
+          </button>
+        </div>
+
+        <button id="extractAnother" class="btn btn-secondary">Extract Another</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

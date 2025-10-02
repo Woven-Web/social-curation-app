@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Curation - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚙️ Settings</h1>
+    </header>
+
+    <div class="content">
+      <!-- AI Settings -->
+      <section class="settings-section">
+        <h2>AI Configuration</h2>
+        <p class="section-description">Configure AI providers for content extraction</p>
+
+        <div class="setting-item">
+          <div class="setting-header">
+            <label for="aiProvider">AI Provider</label>
+          </div>
+          <select id="aiProvider" class="input-field">
+            <option value="builtin">Chrome Built-in AI (Gemini Nano)</option>
+            <option value="gemini">Google Gemini API</option>
+          </select>
+          <p class="help-text">Chrome Built-in AI is experimental and may not be available in all browsers.</p>
+        </div>
+
+        <div class="setting-item" id="geminiApiKeySection">
+          <div class="setting-header">
+            <label for="geminiApiKey">Gemini API Key</label>
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link-btn">Get API Key</a>
+          </div>
+          <input type="password" id="geminiApiKey" class="input-field" placeholder="Enter your Gemini API key">
+          <p class="help-text">Your API key is stored locally and never shared.</p>
+        </div>
+      </section>
+
+      <!-- Extraction Settings -->
+      <section class="settings-section">
+        <h2>Extraction Settings</h2>
+        <p class="section-description">Customize what information to extract</p>
+
+        <div class="setting-item">
+          <label class="checkbox-label">
+            <input type="checkbox" id="extractImages" checked>
+            <span>Extract images</span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <label class="checkbox-label">
+            <input type="checkbox" id="extractMetadata" checked>
+            <span>Extract metadata (Open Graph, Twitter Cards)</span>
+          </label>
+        </div>
+
+        <div class="setting-item">
+          <label class="checkbox-label">
+            <input type="checkbox" id="extractStructuredData" checked>
+            <span>Extract structured data (JSON-LD, Schema.org)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Export Integrations -->
+      <section class="settings-section">
+        <h2>Export Integrations</h2>
+        <p class="section-description">Configure third-party integrations for exporting events</p>
+
+        <!-- Airtable -->
+        <div class="integration-card">
+          <div class="integration-header">
+            <h3>Airtable</h3>
+            <label class="toggle-switch">
+              <input type="checkbox" id="airtableEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="airtableConfig" class="integration-config hidden">
+            <div class="setting-item">
+              <label for="airtableApiKey">API Key</label>
+              <input type="password" id="airtableApiKey" class="input-field" placeholder="Enter Airtable API key">
+              <a href="https://airtable.com/create/tokens" target="_blank" class="help-link">Get API Key →</a>
+            </div>
+
+            <div class="setting-item">
+              <label for="airtableBaseId">Base ID</label>
+              <input type="text" id="airtableBaseId" class="input-field" placeholder="app...">
+            </div>
+
+            <div class="setting-item">
+              <label for="airtableTableName">Table Name</label>
+              <input type="text" id="airtableTableName" class="input-field" placeholder="Events">
+            </div>
+          </div>
+        </div>
+
+        <!-- Notion -->
+        <div class="integration-card">
+          <div class="integration-header">
+            <h3>Notion</h3>
+            <label class="toggle-switch">
+              <input type="checkbox" id="notionEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="notionConfig" class="integration-config hidden">
+            <div class="setting-item">
+              <label for="notionApiKey">Integration Token</label>
+              <input type="password" id="notionApiKey" class="input-field" placeholder="secret_...">
+              <a href="https://www.notion.so/my-integrations" target="_blank" class="help-link">Create Integration →</a>
+            </div>
+
+            <div class="setting-item">
+              <label for="notionDatabaseId">Database ID</label>
+              <input type="text" id="notionDatabaseId" class="input-field" placeholder="Enter database ID">
+              <p class="help-text">Copy from database URL: notion.so/workspace/[database-id]?v=...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Sheets -->
+        <div class="integration-card">
+          <div class="integration-header">
+            <h3>Google Sheets</h3>
+            <label class="toggle-switch">
+              <input type="checkbox" id="sheetsEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="sheetsConfig" class="integration-config hidden">
+            <div class="setting-item">
+              <label for="sheetsApiKey">API Key</label>
+              <input type="password" id="sheetsApiKey" class="input-field" placeholder="Enter Google Sheets API key">
+              <a href="https://console.cloud.google.com/apis/credentials" target="_blank" class="help-link">Get API Key →</a>
+            </div>
+
+            <div class="setting-item">
+              <label for="sheetsSpreadsheetId">Spreadsheet ID</label>
+              <input type="text" id="sheetsSpreadsheetId" class="input-field" placeholder="Enter spreadsheet ID">
+              <p class="help-text">Copy from URL: docs.google.com/spreadsheets/d/[spreadsheet-id]/edit</p>
+            </div>
+
+            <div class="setting-item">
+              <label for="sheetsSheetName">Sheet Name</label>
+              <input type="text" id="sheetsSheetName" class="input-field" placeholder="Events" value="Events">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Save Button -->
+      <div class="save-section">
+        <button id="saveBtn" class="btn btn-primary">Save Settings</button>
+        <span id="saveStatus" class="save-status"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
