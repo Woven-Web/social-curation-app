@@ -64,8 +64,18 @@ async function handleAnalyzeWithAI(message, sender, sendResponse) {
   try {
     const { pageData, extractionType = "event" } = message;
 
-    // Try Chrome's built-in AI first
-    const result = await analyzeWithBuiltInAI(pageData, extractionType);
+    // Get AI provider preference from settings
+    const settings = await chrome.storage.sync.get(["aiProvider"]);
+    const aiProvider = settings.aiProvider || "gemini"; // Default to Gemini
+
+    let result;
+    if (aiProvider === "builtin") {
+      result = await analyzeWithBuiltInAI(pageData, extractionType);
+    } else if (aiProvider === "gemini") {
+      result = await analyzeWithGeminiAPI(pageData, extractionType);
+    } else {
+      throw new Error("Invalid AI provider selected. Please check settings.");
+    }
 
     sendResponse({ success: true, data: result });
   } catch (error) {
@@ -87,7 +97,13 @@ async function analyzeWithBuiltInAI(pageData, extractionType) {
 
     if (!self.ai || !self.ai.languageModel) {
       throw new Error(
-        "Built-in AI not available (check chrome://flags and chrome://components)",
+        "Chrome Built-in AI not available.\n\n" +
+          "Setup required:\n" +
+          "1. Use Chrome Canary (google.com/chrome/canary)\n" +
+          "2. Enable chrome://flags/#optimization-guide-on-device-model → Enabled BypassPerfRequirement\n" +
+          "3. Enable chrome://flags/#prompt-api-for-gemini-nano → Enabled\n" +
+          "4. Restart Chrome, then check chrome://components for 'Optimization Guide On Device Model'\n\n" +
+          "Or switch to 'Google Gemini API' in extension settings.",
       );
     }
 
@@ -110,11 +126,8 @@ async function analyzeWithBuiltInAI(pageData, extractionType) {
     // Parse the JSON response
     return JSON.parse(result);
   } catch (error) {
-    console.log(
-      "Built-in AI failed, falling back to Gemini API:",
-      error.message,
-    );
-    return await analyzeWithGeminiAPI(pageData, extractionType);
+    console.error("Built-in AI error:", error);
+    throw new Error(`Built-in AI failed: ${error.message}`);
   }
 }
 
