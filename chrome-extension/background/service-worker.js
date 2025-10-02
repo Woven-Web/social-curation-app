@@ -111,8 +111,15 @@ async function handleAnalyzeWithAI(message, sender, sendResponse) {
     const { pageData, extractionType = "event" } = message;
 
     // Get AI provider preference from settings
-    const settings = await chrome.storage.sync.get(["aiProvider"]);
+    const settings = await chrome.storage.sync.get([
+      "aiProvider",
+      "geminiApiKey",
+    ]);
     const aiProvider = settings.aiProvider || "gemini"; // Default to Gemini
+
+    console.log("AI Provider from settings:", aiProvider);
+    console.log("Has Gemini API Key:", !!settings.geminiApiKey);
+    console.log("Full settings:", settings);
 
     let result;
     if (aiProvider === "builtin") {
@@ -345,7 +352,22 @@ async function handleBackgroundExtraction(message, sender, sendResponse) {
       throw new Error(pageDataResponse.error);
     }
 
-    const result = await analyzeWithBuiltInAI(pageDataResponse.data, "event");
+    // Use the proper AI handler that checks settings
+    const aiResult = await new Promise((resolve, reject) => {
+      handleAnalyzeWithAI(
+        { pageData: pageDataResponse.data, extractionType: "event" },
+        null,
+        (response) => {
+          if (response.success) {
+            resolve(response.data);
+          } else {
+            reject(new Error(response.error));
+          }
+        },
+      );
+    });
+
+    const result = aiResult;
 
     // Add to history
     const historyItem = {
